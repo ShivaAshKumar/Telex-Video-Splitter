@@ -25,7 +25,7 @@ BOT_START_TIME = time.time()
 user_split_durations = {}
 user_custom_filenames = {}
 
-# Active tasks tracking (for Cancel & TStats buttons)
+# Active tasks tracking (for Cancel, TStats & Refresh buttons)
 active_tasks = {}
 
 # Temporary working directory
@@ -66,9 +66,9 @@ def format_time(seconds: float) -> str:
     mins, secs = divmod(seconds, 60)
     hrs, mins = divmod(mins, 60)
     if hrs > 0:
-        return f"{hrs}h{mins}m{secs}s"
+        return f"{hrs}h {mins}m {secs}s"
     if mins > 0:
-        return f"{mins}m{secs}s"
+        return f"{mins}m {secs}s"
     return f"{secs}s"
 
 def get_bot_stats():
@@ -80,10 +80,10 @@ def get_bot_stats():
     uptime = format_time(time.time() - BOT_START_TIME)
     return cpu, ram, free_gb, free_pct, uptime
 
-def make_progress_bar(percentage: float, length: int = 12) -> str:
+def make_progress_bar(percentage: float, length: int = 10) -> str:
     filled = int((percentage / 100.0) * length)
     filled = max(0, min(length, filled))
-    return "🟧" * filled + "⬛" * (length - filled)
+    return "●" * filled + "○" * (length - filled)
 
 def build_progress_ui(
     action: str,
@@ -97,20 +97,25 @@ def build_progress_ui(
     file_name: str = ""
 ):
     percentage = (current * 100 / total) if total > 0 else 0
-    bar = make_progress_bar(percentage, 12)
+    bar = make_progress_bar(percentage, 10)
     cpu, ram, free_gb, free_pct, uptime = get_bot_stats()
 
     text = (
-        f"<blockquote>{bar}  <b>{percentage:.1f}%</b></blockquote>\n"
+        f"<b>{action}:</b> <code>{file_name}</code>\n"
+        f"<blockquote>"
+        f"{bar} <b><code>{percentage:.2f}%</code></b>\n"
         f"<b>Size:</b> <b>{human_readable_size(current)}</b> / {human_readable_size(total)}\n"
         f"<b>Live:</b> 📌 {action} · ⚡ <b>{human_readable_size(speed)}/s</b>\n"
-        f"<b>Time:</b> ⏳ <i>{format_time(elapsed)}</i> / <i>{format_time(eta)}</i>\n\n"
-        f"<blockquote expandable>👤 <b>{user_name}</b> · ⚙️ <b>Task Specs</b>\n"
-        f"📄 File: <code>{file_name}</code></blockquote>\n"
+        f"<b>Time:</b> ⏳ <i>{format_time(elapsed)}</i> / <i>{format_time(eta)}</i>"
+        f"</blockquote>\n"
+        f"<blockquote expandable>"
+        f"👤 <b>{user_name}</b> · ⚙️ <b>Task Specs</b>\n"
+        f"📄 File: <code>{file_name}</code>"
+        f"</blockquote>\n"
         f"<b>Bot Stats</b>\n"
         f"<blockquote>"
-        f"🖥️ <b>CPU</b> · <i>{cpu:.1f}%</i>  |  🧠 <b>RAM</b> · <i>{ram:.1f}%</i>\n"
-        f"💾 <b>Free</b> · <i>{free_gb} [{free_pct:.1f}%]</i>  |  ⏱️ <b>UP</b> · <i>{uptime}</i>"
+        f"🖥️ <b>CPU</b> · <i>{cpu:.1f}%</i> | 🧠 <b>RAM</b> · <i>{ram:.1f}%</i>\n"
+        f"💾 <b>Free</b> · <i>{free_gb} [{free_pct:.1f}%]</i> | ⏱️ <b>UP</b> · <i>{uptime}</i>"
         f"</blockquote>"
     )
 
@@ -386,15 +391,20 @@ async def handle_video(client: Client, message: Message):
         cpu, ram, free_gb, free_pct, uptime = get_bot_stats()
         active_tasks[task_id]["action"] = f"Splitting ({split_sec}s)"
         split_text = (
-            f"<blockquote>🟧🟧🟧🟧🟧🟧⬛⬛⬛⬛⬛⬛  <b>50.0%</b></blockquote>\n"
+            f"<b>Splitting:</b> <code>{base_name}.mp4</code>\n"
+            f"<blockquote>"
+            f"●●●●●○○○○○ <b><code>50.00%</code></b>\n"
             f"<b>Live:</b> 📌 FFmpeg Splitting · <b>{split_sec}s parts</b>\n"
-            f"<b>Parts:</b> ~{est_parts} expected\n\n"
-            f"<blockquote expandable>👤 <b>{user_name}</b> · ⚙️ <b>Task Specs</b>\n"
-            f"📄 Output: <code>{base_name}_part_XXX.mp4</code></blockquote>\n"
+            f"<b>Parts:</b> ~{est_parts} expected"
+            f"</blockquote>\n"
+            f"<blockquote expandable>"
+            f"👤 <b>{user_name}</b> · ⚙️ <b>Task Specs</b>\n"
+            f"📄 Output: <code>{base_name}_part_XXX.mp4</code>"
+            f"</blockquote>\n"
             f"<b>Bot Stats</b>\n"
             f"<blockquote>"
-            f"🖥️ <b>CPU</b> · <i>{cpu:.1f}%</i>  |  🧠 <b>RAM</b> · <i>{ram:.1f}%</i>\n"
-            f"💾 <b>Free</b> · <i>{free_gb} [{free_pct:.1f}%]</i>  |  ⏱️ <b>UP</b> · <i>{uptime}</i>"
+            f"🖥️ <b>CPU</b> · <i>{cpu:.1f}%</i> | 🧠 <b>RAM</b> · <i>{ram:.1f}%</i>\n"
+            f"💾 <b>Free</b> · <i>{free_gb} [{free_pct:.1f}%]</i> | ⏱️ <b>UP</b> · <i>{uptime}</i>"
             f"</blockquote>"
         )
         await status_msg.edit_text(split_text, parse_mode=ParseMode.HTML)
@@ -451,3 +461,4 @@ if __name__ == "__main__":
     flask_thread.start()
     print("Starting Telegram Video Splitter Bot...")
     app.run()
+```[cite: 20]
