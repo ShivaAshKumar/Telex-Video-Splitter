@@ -461,4 +461,3 @@ if __name__ == "__main__":
     flask_thread.start()
     print("Starting Telegram Video Splitter Bot...")
     app.run()
-```[cite: 20]
